@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>座位排列產生器</title>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: #e0dbd3;
+    --text: #1a1714;
+    --muted: #7a746e;
+    --accent: #3d6b4f;
+    --accent-light: #e8f0eb;
+    --fixed: #b85c2a;
+    --fixed-light: #faf0ea;
+    --empty: #c8c2bb;
+    --seat-bg: #eef6f1;
+    --seat-fixed-bg: #fdf3ec;
+    --podium: #3d6b4f;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --drag-over: #c6e2ce;
+    --moved: #d4eaff;
+    --moved-border: #5a9fd4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header { text-align: center; margin-bottom: 2.5rem; }
+  header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+  header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.95rem; }
+
+  .container { max-width: 960px; margin: 0 auto; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.6rem 1.8rem;
+    margin-bottom: 1.4rem;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2 {
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .card h2 .step {
+    background: var(--accent); color: white; width: 22px; height: 22px;
+    border-radius: 50%; font-size: 0.75rem; display: inline-flex;
+    align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+
+  label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+
+  select, input[type="text"], input[type="number"], textarea {
+    border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 0.5rem 0.75rem; font-size: 0.95rem;
+    background: var(--bg); color: var(--text);
+    outline: none; transition: border-color 0.15s; font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.5; }
+
+  .fixed-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
+  .fixed-table th {
+    text-align: left; padding: 0.5rem 0.8rem; background: var(--bg);
+    border: 1px solid var(--border); font-weight: 600; color: var(--muted); font-size: 0.8rem;
+  }
+  .fixed-table td { padding: 0.4rem 0.6rem; border: 1px solid var(--border); vertical-align: middle; }
+  .fixed-table input[type="text"] { width: 100%; padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+  .fixed-table input[type="number"] { width: 70px; padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+
+  .add-btn, .del-btn {
+    border: none; border-radius: 6px; padding: 0.35rem 0.8rem;
+    cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: background 0.15s;
+  }
+  .add-btn { background: var(--accent-light); color: var(--accent); margin-top: 0.7rem; }
+  .add-btn:hover { background: #d2e8d9; }
+  .del-btn { background: #fce8e0; color: var(--fixed); padding: 0.3rem 0.6rem; }
+  .del-btn:hover { background: #f9d5c7; }
+
+  .go-btn {
+    display: block; width: 100%; padding: 0.9rem;
+    background: var(--accent); color: white; border: none; border-radius: 10px;
+    font-size: 1.05rem; font-weight: 700; cursor: pointer; letter-spacing: 0.5px;
+    transition: background 0.15s, transform 0.1s; margin-top: 0.4rem;
+  }
+  .go-btn:hover { background: #2e5239; }
+  .go-btn:active { transform: scale(0.99); }
+
+  #result-area { display: none; }
+
+  .podium-bar {
+    background: var(--podium); color: white; text-align: center;
+    font-weight: 700; font-size: 0.9rem; padding: 0.5rem 1rem;
+    border-radius: 8px; letter-spacing: 1px; margin-bottom: 1.2rem; width: 100%;
+  }
+  .podium-bar.bottom { margin-top: 1.2rem; margin-bottom: 0; }
+
+  .seat-grid { display: grid; gap: 8px; justify-content: center; margin: 0 auto; }
+
+  /* ── Seat base ── */
+  .seat {
+    width: 88px; height: 64px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: var(--seat-bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 600; color: var(--text);
+    text-align: center; padding: 4px; word-break: break-all;
+    position: relative; transition: box-shadow 0.12s, opacity 0.12s, border-color 0.12s, background 0.12s;
+    cursor: grab;
+    user-select: none;
+  }
+  .seat:active { cursor: grabbing; }
+
+  .seat.fixed { background: var(--seat-fixed-bg); border-color: var(--fixed); color: var(--fixed); }
+  .seat.fixed::after {
+    content: '★'; position: absolute; top: 3px; right: 5px;
+    font-size: 0.55rem; color: var(--fixed); opacity: 0.7;
+  }
+  .seat.empty {
+    background: var(--bg); border-color: var(--border); border-style: dashed;
+    color: var(--empty); font-weight: 400; font-size: 0.7rem;
+  }
+
+  /* manually moved (blue tint) */
+  .seat.moved {
+    background: var(--moved);
+    border-color: var(--moved-border);
+    color: #2a5f8a;
+  }
+  .seat.moved .seat-num { color: #4a88b8; }
+
+  /* drag states */
+  .seat.dragging { opacity: 0.35; box-shadow: none; }
+  .seat.drag-over {
+    background: var(--drag-over) !important;
+    border-color: var(--accent) !important;
+    border-style: solid !important;
+    box-shadow: 0 0 0 3px rgba(61,107,79,0.25);
+  }
+
+  .seat-num { font-size: 0.65rem; color: var(--muted); margin-bottom: 2px; }
+  .seat.fixed .seat-num { color: #d4885a; }
+
+  /* drag hint bar */
+  .drag-hint {
+    font-size: 0.8rem; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.5rem 0.9rem;
+    margin-bottom: 0.9rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  /* swap toast */
+  #swap-toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: #1a1714; color: white; font-size: 0.85rem; font-weight: 600;
+    padding: 0.55rem 1.2rem; border-radius: 99px; pointer-events: none;
+    opacity: 0; transition: opacity 0.2s; z-index: 999; white-space: nowrap;
+  }
+  #swap-toast.show { opacity: 1; }
+
+  .result-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1.2rem; }
+  .result-actions button {
+    flex: 1; min-width: 120px; padding: 0.6rem 1rem;
+    border-radius: 8px; border: none; font-weight: 600;
+    font-size: 0.9rem; cursor: pointer; transition: background 0.15s;
+  }
+  .btn-reshuffle { background: var(--accent-light); color: var(--accent); }
+  .btn-reshuffle:hover { background: #d2e8d9; }
+  .btn-clear-marks { background: #f0f0f0; color: #555; border: 1.5px solid #ccc !important; }
+  .btn-clear-marks:hover { background: #e4e4e4; }
+  .btn-print { background: var(--bg); border: 1.5px solid var(--border) !important; color: var(--text); }
+  .btn-print:hover { background: var(--border); }
+
+  .legend {
+    display: flex; gap: 1.2rem; align-items: center;
+    flex-wrap: wrap; margin-bottom: 1rem; font-size: 0.82rem; color: var(--muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.4rem; }
+  .legend-box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid; flex-shrink: 0; }
+  .legend-box.normal { background: var(--seat-bg); border-color: var(--border); }
+  .legend-box.fixed { background: var(--seat-fixed-bg); border-color: var(--fixed); }
+  .legend-box.empty { background: var(--bg); border-color: var(--empty); border-style: dashed; }
+  .legend-box.moved { background: var(--moved); border-color: var(--moved-border); }
+
+  .error-msg {
+    background: #fce8e0; border: 1px solid #f5c4b0; border-radius: 8px;
+    padding: 0.8rem 1rem; color: var(--fixed); font-size: 0.9rem; margin-top: 0.6rem;
+  }
+
+  .radio-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .radio-group label {
+    display: flex; align-items: center; gap: 0.4rem; cursor: pointer;
+    font-weight: 500; color: var(--text); font-size: 0.9rem;
+  }
+
+  @media print {
+    header, .card:not(#result-area .card), .result-actions, .drag-hint, #swap-toast, .legend { display: none !important; }
+    body { background: white; padding: 0; }
+    #result-area { display: block !important; }
+    .card { box-shadow: none; border: none; }
+    /* normalize all seats — no color hints */
+    .seat, .seat.fixed, .seat.moved, .seat.dragging, .seat.drag-over {
+      background: #f5f5f5 !important;
+      border-color: #ccc !important;
+      border-style: solid !important;
+      color: #111 !important;
+      opacity: 1 !important;
+      box-shadow: none !important;
+    }
+    .seat.fixed::after { display: none !important; }
+    .seat.empty { background: white !important; border-color: #ccc !important; border-style: dashed !important; color: #aaa !important; }
+    .seat-num { color: #888 !important; }
+  }
+
+  @media (max-width: 600px) {
+    .seat { width: 72px; height: 56px; font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body>
+<div id="swap-toast"></div>
+<div class="container">
+  <header>
+    <h1>🪑 座位排列產生器</h1>
+    <p>支援指定特定人員對應特定座位，其餘隨機分配・產生後可拖拉交換座位</p>
+  </header>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <h2><span class="step">1</span>設定座位配置</h2>
+    <div class="row">
+      <div class="field">
+        <label>橫排數（左右）</label>
+        <select id="cols">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option>8</option>
+          <option>9</option><option>10</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>直排數（前後）</label>
+        <select id="rows">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option>
+          <option>8</option><option>9</option><option>10</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>講台位置</label>
+        <div class="radio-group">
+          <label><input type="radio" name="podium" value="top" checked> 上方</label>
+          <label><input type="radio" name="podium" value="bottom"> 下方</label>
+        </div>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:0.8rem">
+      座位編號方式：由左上→右→下，依序編號（第1排左起為座位1、2、3…）
+    </p>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <h2><span class="step">2</span>輸入人員名單</h2>
+    <textarea id="people-list" placeholder="每行一筆，例如：
+王小明
+林小智
+陳小美
+張大華"></textarea>
+    <p class="hint">每行輸入一個人名，空白行會自動略過。</p>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <h2><span class="step">3</span>指定特定座位 <span style="font-size:0.8rem;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;">(選填)</span></h2>
+    <table class="fixed-table" id="fixed-table">
+      <thead>
+        <tr>
+          <th>人員姓名</th>
+          <th>座位號碼</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="fixed-body">
+        <tr>
+          <td><input type="text" placeholder="例如：王小明" class="fixed-name"></td>
+          <td><input type="number" placeholder="1" min="1" class="fixed-seat"></td>
+          <td><button class="del-btn" onclick="delRow(this)">✕</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <button class="add-btn" onclick="addRow()">＋ 新增指定</button>
+    <p class="hint" style="margin-top:0.7rem">
+      座位號碼從左上角依橫向順序編號。例如 7 欄寬的教室，第1排左→右是座位 1–7，第2排是 8–14，以此類推。<br>
+      若同一座位被多人指定，或指定人名不在名單中，產生時會提示錯誤。
+    </p>
+  </div>
+
+  <div id="error-box" class="error-msg" style="display:none"></div>
+  <button class="go-btn" onclick="generate()">🎲 產生座位表</button>
+
+  <!-- Result -->
+  <div id="result-area">
+    <div class="card" style="margin-top:1.4rem">
+      <h2><span class="step" style="background:var(--fixed)">✓</span>座位結果</h2>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-box normal"></div>隨機分配</div>
+        <div class="legend-item"><div class="legend-box fixed"></div>★ 指定座位</div>
+        <div class="legend-item"><div class="legend-box moved"></div>手動調整</div>
+        <div class="legend-item"><div class="legend-box empty"></div>空位</div>
+      </div>
+      <div class="drag-hint">
+        ↔️ 拖曳任意座位到另一個座位即可對調，空位也可以對調。
+      </div>
+      <div id="seating-output"></div>
+      <div class="result-actions">
+        <button class="btn-reshuffle" onclick="generate()">🔀 重新排列</button>
+        <button class="btn-clear-marks" onclick="clearMarks()">🎨 清除標色</button>
+        <button class="btn-print" onclick="window.print()">🖨️ 列印</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── helpers ──────────────────────────────────────────────
+function addRow() {
+  const tbody = document.getElementById('fixed-body');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" placeholder="例如：王小明" class="fixed-name"></td>
+    <td><input type="number" placeholder="1" min="1" class="fixed-seat"></td>
+    <td><button class="del-btn" onclick="delRow(this)">✕</button></td>`;
+  tbody.appendChild(tr);
+}
+
+function delRow(btn) {
+  const tbody = document.getElementById('fixed-body');
+  if (tbody.rows.length <= 1) {
+    btn.closest('tr').querySelectorAll('input').forEach(i => i.value = '');
+    return;
+  }
+  btn.closest('tr').remove();
+}
+
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = '⚠️ ' + msg;
+  box.style.display = 'block';
+}
+function clearError() { document.getElementById('error-box').style.display = 'none'; }
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ── toast ────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('swap-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ── generate ──────────────────────────────────────────────
+function generate() {
+  clearError();
+  const cols = parseInt(document.getElementById('cols').value);
+  const rows = parseInt(document.getElementById('rows').value);
+  const totalSeats = cols * rows;
+  const podium = document.querySelector('input[name="podium"]:checked').value;
+
+  const raw = document.getElementById('people-list').value;
+  const people = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+
+  if (people.length === 0) { showError('請輸入人員名單。'); return; }
+  if (people.length > totalSeats) {
+    showError(`人數（${people.length}人）超過座位數（${totalSeats}個），請增加座位或減少人員。`); return;
+  }
+
+  const fixedRows = document.querySelectorAll('#fixed-body tr');
+  const fixedMap = {}, fixedPerson = {};
+  let hasError = false;
+
+  fixedRows.forEach(row => {
+    const name = row.querySelector('.fixed-name').value.trim();
+    const seatVal = row.querySelector('.fixed-seat').value.trim();
+    if (!name && !seatVal) return;
+    if (!name) { showError('有指定座位列的姓名欄位為空。'); hasError = true; return; }
+    if (!seatVal) { showError(`「${name}」的指定座位號碼為空。`); hasError = true; return; }
+    const seatNum = parseInt(seatVal);
+    if (isNaN(seatNum) || seatNum < 1 || seatNum > totalSeats) {
+      showError(`座位號碼「${seatVal}」不在有效範圍（1–${totalSeats}）內。`); hasError = true; return;
+    }
+    if (fixedMap[seatNum]) {
+      showError(`座位 ${seatNum} 同時被「${fixedMap[seatNum]}」和「${name}」指定。`); hasError = true; return;
+    }
+    if (fixedPerson[name]) {
+      showError(`「${name}」被指定了多個座位。`); hasError = true; return;
+    }
+    if (!people.includes(name)) {
+      showError(`指定人員「${name}」不在人員名單中。`); hasError = true; return;
+    }
+    fixedMap[seatNum] = name;
+    fixedPerson[name] = seatNum;
+  });
+  if (hasError) return;
+
+  const seats = new Array(totalSeats + 1).fill(null);
+  for (const [seatNum, name] of Object.entries(fixedMap)) {
+    seats[parseInt(seatNum)] = { name, fixed: true, moved: false };
+  }
+  const fixedNames = new Set(Object.values(fixedMap));
+  const remaining = shuffle(people.filter(p => !fixedNames.has(p)));
+  const emptySlots = [];
+  for (let i = 1; i <= totalSeats; i++) { if (!seats[i]) emptySlots.push(i); }
+  remaining.forEach((name, idx) => {
+    if (idx < emptySlots.length) seats[emptySlots[idx]] = { name, fixed: false, moved: false };
+  });
+
+  renderResult(seats, rows, cols, totalSeats, podium);
+  document.getElementById('result-area').style.display = 'block';
+  document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── render + drag ─────────────────────────────────────────
+function renderResult(seats, rows, cols, totalSeats, podium) {
+  const output = document.getElementById('seating-output');
+  output.innerHTML = '';
+
+  function makePodium() {
+    const bar = document.createElement('div');
+    bar.className = 'podium-bar';
+    bar.textContent = '📋  講台';
+    return bar;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'seat-grid';
+  grid.style.gridTemplateColumns = `repeat(${cols}, 88px)`;
+
+  // build seat elements; seats[] is mutated in-place during drag
+  const seatEls = {}; // seatNum -> div
+
+  function buildSeatEl(seatNum) {
+    const cell = seats[seatNum];
+    const div = document.createElement('div');
+    div.dataset.seatNum = seatNum;
+    updateSeatEl(div, seatNum, cell);
+    return div;
+  }
+
+  function updateSeatEl(div, seatNum, cell) {
+    // clear classes
+    div.className = 'seat';
+    if (!cell) {
+      div.classList.add('empty');
+    } else {
+      if (cell.fixed) div.classList.add('fixed');
+      else if (cell.moved) div.classList.add('moved');
+    }
+    div.innerHTML = '';
+    const numEl = document.createElement('div');
+    numEl.className = 'seat-num';
+    numEl.textContent = seatNum;
+    div.appendChild(numEl);
+    const nameEl = document.createElement('div');
+    nameEl.textContent = cell ? cell.name : '空位';
+    div.appendChild(nameEl);
+    div.draggable = true;
+  }
+
+  // drag state
+  let dragFrom = null; // seatNum being dragged
+
+  function attachDrag(div) {
+    div.addEventListener('dragstart', e => {
+      dragFrom = parseInt(div.dataset.seatNum);
+      div.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    div.addEventListener('dragend', () => {
+      div.classList.remove('dragging');
+      dragFrom = null;
+    });
+    div.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const to = parseInt(div.dataset.seatNum);
+      if (to !== dragFrom) div.classList.add('drag-over');
+    });
+    div.addEventListener('dragleave', () => {
+      div.classList.remove('drag-over');
+    });
+    div.addEventListener('drop', e => {
+      e.preventDefault();
+      div.classList.remove('drag-over');
+      const to = parseInt(div.dataset.seatNum);
+      if (dragFrom === null || to === dragFrom) return;
+
+      // swap in data
+      const tmp = seats[dragFrom];
+      seats[dragFrom] = seats[to];
+      seats[to] = tmp;
+
+      // mark as moved (unless originally fixed)
+      if (seats[dragFrom] && !seats[dragFrom].fixed) seats[dragFrom].moved = true;
+      if (seats[to] && !seats[to].fixed) seats[to].moved = true;
+
+      // re-render both cells
+      const fromEl = seatEls[dragFrom];
+      const toEl = seatEls[to];
+      updateSeatEl(fromEl, dragFrom, seats[dragFrom]);
+      updateSeatEl(toEl, to, seats[to]);
+
+      const nameA = seats[to] ? seats[to].name : '空位';
+      const nameB = seats[dragFrom] ? seats[dragFrom].name : '空位';
+      showToast(`✅ 座位 ${dragFrom} ↔ 座位 ${to}　已對調`);
+    });
+  }
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const seatNum = r * cols + c + 1;
+      const div = buildSeatEl(seatNum);
+      seatEls[seatNum] = div;
+      attachDrag(div);
+      grid.appendChild(div);
+    }
+  }
+
+  if (podium === 'top') {
+    output.appendChild(makePodium());
+    output.appendChild(grid);
+  } else {
+    output.appendChild(grid);
+    const bar = makePodium();
+    bar.classList.add('bottom');
+    output.appendChild(bar);
+  }
+}
+
+// ── clear all colour marks ────────────────────────────────
+function clearMarks() {
+  document.querySelectorAll('.seat').forEach(el => {
+    el.classList.remove('fixed', 'moved');
+    // also remove the ::after star by removing fixed class
+    // class 'empty' stays intact
+  });
+  showToast('🎨 標色已清除，所有座位統一樣式');
+}
+
+// ── init ──────────────────────────────────────────────────
+document.getElementById('cols').value = '7';
+document.getElementById('rows').value = '10';
+</script>
+</body>
+</html>

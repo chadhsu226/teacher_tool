@@ -1,0 +1,339 @@
+
+<style>
+:root{
+  --bg:#0f1117;--surface:#1a1d27;--border:rgba(255,255,255,0.12);
+  --text:#f0f2f8;--muted:rgba(240,242,248,0.45);--accent:#7b8cde;
+  --tab-bg:#2a2d3e;--tab-text:#c0c4d8;--tab-border:rgba(255,255,255,0.22);
+  --ibg:#2a2d3e;--itext:#d0d4e8;--iborder:rgba(255,255,255,0.25);
+  --inp:#0f1117;
+  --w30:#d4a017;--w10:#e06b20;--w5:#d94040;--done:#4CAF50;
+}
+.lm{
+  --bg:#f0f2f8;--surface:#fff;--border:rgba(0,0,0,0.1);
+  --text:#1a1d27;--muted:rgba(26,29,39,0.45);--accent:#4a58c0;
+  --tab-bg:#e4e6f0;--tab-text:#3a3e55;--tab-border:rgba(0,0,0,0.2);
+  --ibg:#e4e6f0;--itext:#3a3e55;--iborder:rgba(0,0,0,0.2);
+  --inp:#f0f2f8;
+  --w30:#b07b00;--w10:#c05010;--w5:#b02020;--done:#2e7d32;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body,html{background:var(--bg);transition:background .3s;}
+#app{padding:.75rem .75rem 1.25rem;display:flex;flex-direction:column;gap:.75rem;}
+
+/* ── eyes ── */
+.eyes-wrap{display:flex;justify-content:center;align-items:center;gap:28px;padding:.5rem 0 .25rem;}
+.eye-outer{width:52px;height:30px;background:var(--surface);border:1.5px solid var(--border);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.eye-inner{width:14px;height:14px;background:var(--text);border-radius:50%;
+  position:absolute;transition:left .06s linear;}
+
+/* ── top bar ── */
+.top-bar{display:flex;justify-content:flex-end;gap:8px;}
+.icon-btn{background:var(--ibg);border:1px solid var(--iborder);border-radius:8px;
+  height:36px;padding:0 12px;cursor:pointer;display:flex;align-items:center;gap:6px;
+  color:var(--itext);font-size:13px;font-weight:500;transition:all .2s;white-space:nowrap;}
+.icon-btn i{font-size:17px;}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── clock ── */
+.clock-card{background:var(--surface);border:.5px solid var(--border);border-radius:14px;
+  padding:1.25rem 1.5rem 1rem;text-align:center;transition:background .3s;}
+.lbl{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.25rem;}
+#current-time{font-size:clamp(52px,13vw,90px);font-weight:300;letter-spacing:.03em;
+  color:var(--text);font-variant-numeric:tabular-nums;line-height:1;}
+.time-date{font-size:13px;color:var(--muted);margin-top:.3rem;}
+
+/* ── countdown ── */
+.cd-card{background:var(--surface);border:.5px solid var(--border);border-radius:14px;
+  padding:1rem 1rem .9rem;transition:background .3s;}
+.cd-grid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;}
+.cd-side{display:flex;flex-direction:column;align-items:center;}
+.cd-side-lbl{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.2rem;}
+.cd-side-val{font-size:clamp(15px,3.5vw,22px);font-weight:400;color:var(--text);
+  font-variant-numeric:tabular-nums;}
+.cd-center{text-align:center;}
+#countdown-label{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.25rem;}
+#countdown-time{font-size:clamp(30px,7.5vw,50px);font-weight:300;letter-spacing:.05em;
+  color:var(--accent);font-variant-numeric:tabular-nums;line-height:1;transition:color .5s;}
+#countdown-time.blink{animation:bl .8s ease-in-out infinite;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.2}}
+.progress-wrap{margin-top:.6rem;padding:0 .5rem;}
+#pbg{height:4px;border-radius:2px;background:var(--border);overflow:hidden;}
+#pfill{height:100%;border-radius:2px;background:var(--accent);width:0%;transition:width 1s linear,background .5s;}
+#ptxt{font-size:11px;color:var(--muted);margin-top:3px;text-align:right;}
+
+/* ── setup ── */
+.setup-card{background:var(--surface);border:.5px solid var(--border);
+  border-radius:14px;padding:1rem 1.1rem;transition:background .3s;}
+.setup-title{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem;}
+.tabs{display:flex;gap:6px;margin-bottom:.85rem;}
+.tab-btn{flex:1;padding:9px 0;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;
+  transition:all .2s;border:1.5px solid var(--tab-border);background:var(--tab-bg);color:var(--tab-text);}
+.tab-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.tab-btn:not(.active):hover{border-color:var(--accent);color:var(--accent);}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+.frow{display:flex;align-items:center;gap:10px;margin-bottom:.6rem;}
+.flbl{font-size:13px;color:var(--muted);width:46px;flex-shrink:0;}
+.tinp{flex:1;background:var(--inp);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-size:15px;padding:7px 10px;text-align:center;outline:none;transition:border .2s;}
+.tinp:focus{border-color:var(--accent);}
+.drow{display:flex;align-items:center;gap:8px;margin-bottom:.6rem;}
+.dinp{width:68px;background:var(--inp);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-size:15px;padding:7px 8px;text-align:center;outline:none;transition:border .2s;}
+.dinp:focus{border-color:var(--accent);}
+.dunit{font-size:13px;color:var(--muted);}
+.brow{display:flex;gap:8px;margin-top:.4rem;}
+.pbtn{flex:2;padding:10px;border-radius:8px;background:var(--accent);border:none;color:#fff;
+  font-size:14px;font-weight:500;cursor:pointer;transition:opacity .2s;}
+.pbtn:hover{opacity:.85;}
+.sbtn{flex:1;padding:10px;border-radius:8px;background:var(--tab-bg);
+  border:1.5px solid var(--tab-border);color:var(--tab-text);font-size:13px;cursor:pointer;transition:all .2s;}
+.sbtn:hover{border-color:var(--accent);color:var(--accent);}
+
+.alert-banner{display:none;border-radius:10px;padding:.65rem 1rem;
+  font-size:14px;font-weight:500;text-align:center;border:1px solid;}
+.alert-banner.show{display:block;}
+.a-done{background:rgba(76,175,80,.12);border-color:rgba(76,175,80,.4);color:var(--done);}
+.a-warn{background:rgba(217,64,64,.12);border-color:rgba(217,64,64,.4);color:var(--w5);}
+</style>
+
+<div id="app">
+  <!-- Eyes -->
+  <div class="eyes-wrap" id="eyes-wrap">
+    <div class="eye-outer" id="eye-l"><div class="eye-inner" id="pupil-l"></div></div>
+    <div class="eye-outer" id="eye-r"><div class="eye-inner" id="pupil-r"></div></div>
+  </div>
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <button class="icon-btn" id="theme-btn">
+      <i class="ti ti-sun" aria-hidden="true"></i><span>深/淺色</span>
+    </button>
+    <button class="icon-btn" id="fs-btn">
+      <i class="ti ti-maximize" aria-hidden="true"></i><span>全螢幕</span>
+    </button>
+  </div>
+
+  <!-- Clock -->
+  <div class="clock-card">
+    <div class="lbl">現在時間</div>
+    <div id="current-time">00:00:00</div>
+    <div class="time-date" id="current-date"></div>
+  </div>
+
+  <!-- Countdown (3-col) -->
+  <div class="cd-card">
+    <div class="cd-grid">
+      <div class="cd-side" id="side-start-wrap" style="opacity:0">
+        <div class="cd-side-lbl">開始時間</div>
+        <div class="cd-side-val" id="side-start">--:--</div>
+      </div>
+      <div class="cd-center">
+        <div id="countdown-label">尚未設定考試時間</div>
+        <div id="countdown-time" style="color:var(--muted)">--:--:--</div>
+      </div>
+      <div class="cd-side" id="side-end-wrap" style="opacity:0">
+        <div class="cd-side-lbl">結束時間</div>
+        <div class="cd-side-val" id="side-end">--:--</div>
+      </div>
+    </div>
+    <div class="progress-wrap" id="progress-wrap" style="display:none">
+      <div id="pbg"><div id="pfill"></div></div>
+      <div id="ptxt">0%</div>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="alert-banner"></div>
+
+  <!-- Setup -->
+  <div class="setup-card" id="setup-card">
+    <div class="setup-title">設定考試時間</div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-range" onclick="switchTab('range')">
+        <i class="ti ti-calendar-time" aria-hidden="true"></i> 起訖時間
+      </button>
+      <button class="tab-btn" id="tab-dur" onclick="switchTab('dur')">
+        <i class="ti ti-clock" aria-hidden="true"></i> 考試時長
+      </button>
+    </div>
+    <div class="tab-panel active" id="panel-range">
+      <div class="frow">
+        <span class="flbl">開始</span>
+        <input class="tinp" type="time" id="start-time" value="14:00">
+      </div>
+      <div class="frow">
+        <span class="flbl">結束</span>
+        <input class="tinp" type="time" id="end-time" value="16:00">
+      </div>
+      <div class="brow">
+        <button class="pbtn" onclick="applyRange()"><i class="ti ti-player-play" aria-hidden="true"></i> 開始計時</button>
+        <button class="sbtn" onclick="resetTimer()"><i class="ti ti-refresh" aria-hidden="true"></i> 重置</button>
+      </div>
+    </div>
+    <div class="tab-panel" id="panel-dur">
+      <div class="drow">
+        <input class="dinp" type="number" id="dur-hr" min="0" max="8" value="2">
+        <span class="dunit">小時</span>
+        <input class="dinp" type="number" id="dur-min" min="0" max="59" value="0">
+        <span class="dunit">分鐘</span>
+      </div>
+      <div class="brow">
+        <button class="pbtn" onclick="applyDuration()"><i class="ti ti-player-play" aria-hidden="true"></i> 開始計時</button>
+        <button class="sbtn" onclick="resetTimer()"><i class="ti ti-refresh" aria-hidden="true"></i> 重置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const pad=n=>String(n).padStart(2,'0');
+const wd=['日','一','二','三','四','五','六'];
+let examEnd=null,examStart=null,totalSecs=0,alertState='',isLight=false;
+
+/* ── Eye animation ── */
+(function(){
+  const STEPS=[
+    {x:0,dur:600},{x:14,dur:900},{x:0,dur:600},{x:-14,dur:900},
+    {x:0,dur:500},{x:14,dur:700},{x:-14,dur:700},{x:0,dur:800}
+  ];
+  let si=0;
+  const el=document.getElementById('eye-l'),er=document.getElementById('eye-r');
+  const pl=document.getElementById('pupil-l'),pr=document.getElementById('pupil-r');
+  function center(eye){return (eye.offsetWidth-14)/2;}
+  function move(){
+    const s=STEPS[si];
+    const cl=center(el),cr=center(er);
+    pl.style.left=(cl+s.x*0.7)+'px';
+    pr.style.left=(cr+s.x*0.7)+'px';
+    si=(si+1)%STEPS.length;
+    setTimeout(move, s.dur+Math.random()*200);
+  }
+  setTimeout(move,400);
+})();
+
+/* ── Clock tick ── */
+function tick(){
+  const now=new Date();
+  document.getElementById('current-time').textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  document.getElementById('current-date').textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 ('+wd[now.getDay()]+')';
+  if(!examEnd)return;
+  const diff=Math.floor((examEnd-now)/1000);
+  const ct=document.getElementById('countdown-time');
+  const fill=document.getElementById('pfill');
+  const ptxt=document.getElementById('ptxt');
+  if(diff<=0){
+    ct.textContent='00:00:00';ct.classList.remove('blink');ct.style.color='var(--done)';
+    fill.style.width='100%';fill.style.background='var(--done)';ptxt.textContent='100%';
+    document.getElementById('countdown-label').textContent='考試時間已結束';
+    if(alertState!=='done'){alertState='done';showBanner('done','🎉 考試時間到！');playBeep();}
+    return;
+  }
+  const h=Math.floor(diff/3600),m=Math.floor((diff%3600)/60),s=diff%60;
+  ct.textContent=pad(h)+':'+pad(m)+':'+pad(s);
+  const pct=totalSecs>0?Math.min(100,Math.round((totalSecs-diff)/totalSecs*100)):0;
+  fill.style.width=pct+'%';ptxt.textContent=pct+'%';
+  if(diff<=300){
+    if(alertState!=='w5'){alertState='w5';ct.classList.add('blink');showBanner('warn','⚠️ 剩餘不足 5 分鐘！');}
+    ct.style.color='var(--w5)';fill.style.background='var(--w5)';
+    document.getElementById('countdown-label').textContent='⚠️ 剩餘時間';
+  }else if(diff<=600){
+    if(alertState!=='w10'){alertState='w10';ct.classList.remove('blink');showBanner('warn','⚠️ 剩餘 10 分鐘');}
+    ct.style.color='var(--w10)';fill.style.background='var(--w10)';
+    document.getElementById('countdown-label').textContent='剩餘時間';
+  }else if(diff<=1800){
+    if(alertState!=='w30'){alertState='w30';ct.classList.remove('blink');showBanner('warn','注意：剩餘 30 分鐘');}
+    ct.style.color='var(--w30)';fill.style.background='var(--w30)';
+    document.getElementById('countdown-label').textContent='剩餘時間';
+  }else{
+    ct.style.color='var(--accent)';fill.style.background='var(--accent)';
+    document.getElementById('countdown-label').textContent='剩餘時間';
+  }
+}
+setInterval(tick,1000);tick();
+
+function showBanner(t,msg){
+  const b=document.getElementById('alert-banner');
+  b.textContent=msg;b.className='alert-banner show '+(t==='done'?'a-done':'a-warn');
+  if(t!=='done')setTimeout(()=>{if(alertState!=='done')b.className='alert-banner';},4000);
+}
+function playBeep(){
+  try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();
+  o.connect(g);g.connect(a.destination);o.frequency.value=880;
+  g.gain.setValueAtTime(.3,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);
+  o.start();o.stop(a.currentTime+1.2);}catch(e){}
+}
+
+function setSides(startDate,endDate){
+  document.getElementById('side-start').textContent=pad(startDate.getHours())+':'+pad(startDate.getMinutes());
+  document.getElementById('side-end').textContent=pad(endDate.getHours())+':'+pad(endDate.getMinutes());
+  document.getElementById('side-start-wrap').style.opacity='1';
+  document.getElementById('side-end-wrap').style.opacity='1';
+}
+
+function applyRange(){
+  const sv=document.getElementById('start-time').value,ev=document.getElementById('end-time').value;
+  if(!sv||!ev){alert('請填寫開始與結束時間');return;}
+  const now=new Date(),[sh,sm]=sv.split(':').map(Number),[eh,em]=ev.split(':').map(Number);
+  const s=new Date(now);s.setHours(sh,sm,0,0);
+  const e=new Date(now);e.setHours(eh,em,0,0);
+  if(e<=s){alert('結束時間必須晚於開始時間');return;}
+  examStart=s;examEnd=e;totalSecs=Math.floor((e-s)/1000);
+  alertState='';
+  document.getElementById('progress-wrap').style.display='block';
+  document.getElementById('alert-banner').className='alert-banner';
+  setSides(s,e);tick();
+}
+
+function applyDuration(){
+  const h=parseInt(document.getElementById('dur-hr').value)||0,m=parseInt(document.getElementById('dur-min').value)||0;
+  const secs=h*3600+m*60;if(secs<=0){alert('請設定考試時長');return;}
+  examStart=new Date();examEnd=new Date(examStart.getTime()+secs*1000);totalSecs=secs;
+  alertState='';
+  document.getElementById('progress-wrap').style.display='block';
+  document.getElementById('alert-banner').className='alert-banner';
+  setSides(examStart,examEnd);tick();
+}
+
+function resetTimer(){
+  examEnd=null;examStart=null;totalSecs=0;alertState='';
+  const ct=document.getElementById('countdown-time');
+  ct.textContent='--:--:--';ct.style.color='var(--muted)';ct.classList.remove('blink');
+  document.getElementById('countdown-label').textContent='尚未設定考試時間';
+  document.getElementById('progress-wrap').style.display='none';
+  document.getElementById('pfill').style.width='0%';
+  document.getElementById('ptxt').textContent='0%';
+  document.getElementById('alert-banner').className='alert-banner';
+  document.getElementById('side-start-wrap').style.opacity='0';
+  document.getElementById('side-end-wrap').style.opacity='0';
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+}
+
+/* ── Theme ── */
+document.getElementById('theme-btn').onclick=function(){
+  isLight=!isLight;
+  [document.body,document.documentElement].forEach(el=>el.classList.toggle('lm',isLight));
+  this.querySelector('i').className=isLight?'ti ti-moon':'ti ti-sun';
+  this.querySelector('span').textContent=isLight?'深/淺色':'深/淺色';
+};
+
+/* ── Fullscreen ── */
+document.getElementById('fs-btn').onclick=function(){
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen?.();
+  }else{
+    document.exitFullscreen?.();
+  }
+};
+document.addEventListener('fullscreenchange',()=>{
+  const inFS=!!document.fullscreenElement;
+  document.getElementById('setup-card').style.display=inFS?'none':'block';
+  const icon=document.getElementById('fs-btn').querySelector('i');
+  icon.className=inFS?'ti ti-minimize':'ti ti-maximize';
+});
+</script>
